@@ -6,7 +6,7 @@
 
 **Репозиторій:** https://github.com/KirillKorneevKH-1025/korneev-khpi-oop-java-1
 **Гілка:** `lab07`
-**Pull Request:** [посилання буде додано після створення PR]
+**Pull Request:** https://github.com/KirillKorneevKH-1025/korneev-khpi-oop-java-1/pull/8
 
 ## Налаштування середовища
 Роботу виконано в середовищі IntelliJ IDEA з використанням JDK 21, Git та GitHub. Компіляцію й запуск перевірено в IDE та з командного рядка командами:
