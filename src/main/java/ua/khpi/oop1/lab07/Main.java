@@ -6,13 +6,13 @@ public class Main {
 
     public static void main(String[] args) {
         System.out.println("=== Обов'язковий рівень (Варіант 2) ===");
-        runRemoveTest("Повторення (з умови)", new int[]{5, 2, 5}, 5, true, 0, new int[]{2, 5});
-        runRemoveTest("Відсутній елемент (з умови)", new int[]{1, 2}, 3, true, -1, new int[]{1, 2});
-        runRemoveTest("Порожній масив (з умови)", new int[]{}, 5, true, -1, new int[]{});
-        runRemoveTest("Один елемент (збіг)", new int[]{7}, 7, true, 0, new int[]{});
-        runRemoveTest("Один елемент (без збігу)", new int[]{7}, 3, true, -1, new int[]{7});
-        runRemoveTest("Типовий масив", new int[]{4, 8, 3, 8, 1}, 8, true, 1, new int[]{4, 3, 8, 1});
-        runRemoveTest("Помилка (null масив)", null, 5, false, -1, null);
+        runRemoveTest("Повторення (з умови)", new int[]{5, 2, 5}, 5, 0, new int[]{2, 5});
+        runRemoveTest("Відсутній елемент (з умови)", new int[]{1, 2}, 3, -1, new int[]{1, 2});
+        runRemoveTest("Порожній масив (з умови)", new int[]{}, 5, -1, new int[]{});
+        runRemoveTest("Один елемент (збіг)", new int[]{7}, 7, 0, new int[]{});
+        runRemoveTest("Один елемент (без збігу)", new int[]{7}, 3, -1, new int[]{7});
+        runRemoveTest("Типовий масив", new int[]{4, 8, 3, 8, 1}, 8, 1, new int[]{4, 3, 8, 1});
+        runNullChecks();
 
         System.out.println("\n--- Проміжні стани копіювання без першого входження ---");
         printCopyTrace(new int[]{4, 8, 3, 8, 1}, 8);
@@ -28,9 +28,6 @@ public class Main {
         runSegmentTest("Помилка (null масив)", null, false, -1, 0);
     }
 
-    // --- Обов'язковий рівень (Варіант 2) ---
-
-    // Лінійний пошук першого входження значення target
     public static int linearSearchFirst(int[] values, int target) {
         if (values == null) {
             throw new IllegalArgumentException("Масив не може бути null");
@@ -43,83 +40,86 @@ public class Main {
         return -1;
     }
 
-    // Створення нової копії масиву без першого входження target (вхід не змінюється)
     public static int[] removeFirstOccurrence(int[] values, int target) {
+        return removeFirstOccurrence(values, target, false);
+    }
+
+    public static void printCopyTrace(int[] values, int target) {
+        removeFirstOccurrence(values, target, true);
+    }
+
+    private static int[] removeFirstOccurrence(int[] values, int target, boolean trace) {
         if (values == null) {
             throw new IllegalArgumentException("Масив не може бути null");
         }
         int foundIndex = linearSearchFirst(values, target);
+        if (trace) {
+            System.out.printf("Початковий масив: %s, ціль: %d, знайдений індекс: %d%n",
+                    Arrays.toString(values), target, foundIndex);
+        }
         if (foundIndex == -1) {
+            if (trace) {
+                System.out.println("Збіг відсутній, копія дорівнює початковому масиву.");
+            }
             return Arrays.copyOf(values, values.length);
         }
 
         int[] result = new int[values.length - 1];
         int writeIndex = 0;
         for (int readIndex = 0; readIndex < values.length; readIndex++) {
-            if (readIndex != foundIndex) {
+            if (readIndex == foundIndex) {
+                if (trace) {
+                    System.out.printf("  Крок read=%d (значення %d): пропущено (перше входження) -> %s%n",
+                            readIndex, values[readIndex], Arrays.toString(result));
+                }
+            } else {
                 result[writeIndex] = values[readIndex];
                 writeIndex++;
+                if (trace) {
+                    System.out.printf("  Крок read=%d (значення %d): записано у result[%d] -> %s%n",
+                            readIndex, values[readIndex], writeIndex - 1, Arrays.toString(result));
+                }
             }
         }
         return result;
     }
 
-    // Виведення проміжних станів формування нового масиву
-    public static void printCopyTrace(int[] values, int target) {
-        int foundIndex = linearSearchFirst(values, target);
-        System.out.printf("Початковий масив: %s, ціль: %d, знайдений індекс: %d%n",
-                Arrays.toString(values), target, foundIndex);
-        if (foundIndex == -1) {
-            System.out.println("Збіг відсутній, копія дорівнює початковому масиву.");
-            return;
-        }
-
-        int[] result = new int[values.length - 1];
-        int writeIndex = 0;
-        for (int readIndex = 0; readIndex < values.length; readIndex++) {
-            if (readIndex == foundIndex) {
-                System.out.printf("  Крок read=%d (значення %d): пропущено (перше входження) -> %s%n",
-                        readIndex, values[readIndex], Arrays.toString(result));
-            } else {
-                result[writeIndex] = values[readIndex];
-                writeIndex++;
-                System.out.printf("  Крок read=%d (значення %d): записано у result[%d] -> %s%n",
-                        readIndex, values[readIndex], writeIndex - 1, Arrays.toString(result));
-            }
-        }
-    }
-
-    // Автоматична перевірка для обов'язкового рівня
-    public static void runRemoveTest(String name, int[] input, int target,
-                                     boolean expectValid, int expIndex, int[] expResult) {
-        int[] snapshot = (input != null) ? Arrays.copyOf(input, input.length) : null;
-        System.out.printf("[%s] Вхід: %s, ціль: %d%n", name, Arrays.toString(input), target);
+    public static void runNullChecks() {
+        System.out.println("[Помилка (null) — linearSearchFirst]");
         try {
-            int actualIndex = linearSearchFirst(input, target);
-            int[] actualResult = removeFirstOccurrence(input, target);
-
-            boolean inputUnchanged = Arrays.equals(input, snapshot);
-            boolean isNewCopy = (actualResult != input);
-            boolean passed = expectValid
-                    && actualIndex == expIndex
-                    && Arrays.equals(actualResult, expResult)
-                    && inputUnchanged
-                    && isNewCopy;
-
-            System.out.printf("  Фактично: index=%d, масив=%s | Очікувано: index=%d, масив=%s | Вхід збережено: %b | Статус: %s%n",
-                    actualIndex, Arrays.toString(actualResult), expIndex, Arrays.toString(expResult),
-                    inputUnchanged, passed ? "PASS" : "FAIL");
+            linearSearchFirst(null, 5);
+            System.out.println("  Не відхилено | Очікувано: Помилка | Статус: FAIL");
         } catch (IllegalArgumentException e) {
-            boolean passed = !expectValid;
-            System.out.printf("  Відхилено: %s | Очікувано: %s | Статус: %s%n",
-                    e.getMessage(), expectValid ? "Успіх" : "Помилка", passed ? "PASS" : "FAIL");
+            System.out.printf("  Відхилено: %s | Очікувано: Помилка | Статус: PASS%n", e.getMessage());
+        }
+
+        System.out.println("[Помилка (null) — removeFirstOccurrence]");
+        try {
+            removeFirstOccurrence(null, 5);
+            System.out.println("  Не відхилено | Очікувано: Помилка | Статус: FAIL");
+        } catch (IllegalArgumentException e) {
+            System.out.printf("  Відхилено: %s | Очікувано: Помилка | Статус: PASS%n", e.getMessage());
         }
     }
 
-    // --- Поглиблений рівень (Завдання B) ---
+    public static void runRemoveTest(String name, int[] input, int target, int expIndex, int[] expResult) {
+        int[] snapshot = Arrays.copyOf(input, input.length);
+        System.out.printf("[%s] Вхід: %s, ціль: %d%n", name, Arrays.toString(input), target);
+        int actualIndex = linearSearchFirst(input, target);
+        int[] actualResult = removeFirstOccurrence(input, target);
 
-    // Пошук найдовшого строго висхідного неперервного фрагмента за один прохід
-    // Повертає масив з двох елементів: {startIndex, length}
+        boolean inputUnchanged = Arrays.equals(input, snapshot);
+        boolean isNewCopy = (actualResult != input);
+        boolean passed = actualIndex == expIndex
+                && Arrays.equals(actualResult, expResult)
+                && inputUnchanged
+                && isNewCopy;
+
+        System.out.printf("  Фактично: index=%d, масив=%s | Очікувано: index=%d, масив=%s | Вхід збережено: %b | Статус: %s%n",
+                actualIndex, Arrays.toString(actualResult), expIndex, Arrays.toString(expResult),
+                inputUnchanged, passed ? "PASS" : "FAIL");
+    }
+
     public static int[] findLongestIncreasingSegment(int[] values) {
         if (values == null) {
             throw new IllegalArgumentException("Масив не може бути null");
@@ -148,7 +148,6 @@ public class Main {
         return new int[]{bestStart, bestLength};
     }
 
-    // Виведення знайденого фрагмента окремим циклом
     public static void printSegment(int[] values, int start, int length) {
         System.out.print("  Фрагмент: [");
         if (start >= 0 && length > 0) {
@@ -162,7 +161,6 @@ public class Main {
         System.out.println("]");
     }
 
-    // Автоматична перевірка для поглибленого рівня
     public static void runSegmentTest(String name, int[] input, boolean expectValid,
                                       int expStart, int expLength) {
         int[] snapshot = (input != null) ? Arrays.copyOf(input, input.length) : null;
