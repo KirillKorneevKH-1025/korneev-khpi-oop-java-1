@@ -50,17 +50,20 @@ public class Main {
         }
         runBfsTest("Граничний ланцюг n=8 (0 -> 7)", chain8, 0, 7, true, 7);
 
+        runBfsTest("Помилка (матриця null)", null, 0, 0, false, -1);
+        runBfsTest("Помилка (порожня матриця 0x0)", new int[0][0], 0, 0, false, -1);
+        runBfsTest("Помилка (розмір n=9 > 8)", new int[9][9], 0, 1, false, -1);
+        runBfsTest("Помилка (рядок null)", new int[][]{{0, 1}, null}, 0, 1, false, -1);
         runBfsTest("Помилка (неквадратна матриця)", new int[][]{{0, 1}}, 0, 0, false, -1);
         runBfsTest("Помилка (значення 2 у матриці)", new int[][]{{0, 2}, {0, 0}}, 0, 1, false, -1);
-        runBfsTest("Помилка (некоректний індекс target)", graph, 0, 5, false, -1);
+        runBfsTest("Помилка (від'ємне значення -1)", new int[][]{{0, -1}, {0, 0}}, 0, 1, false, -1);
+        runBfsTest("Помилка (від'ємний індекс source)", graph, -1, 2, false, -1);
+        runBfsTest("Помилка (індекс target поза межами)", graph, 0, 5, false, -1);
 
         System.out.println("\n--- Трасування BFS для маршруту 0 -> 4 ---");
         traceShortestPath(graph, 0, 4);
     }
 
-    // --- Обов'язковий рівень (Варіант 2) ---
-
-    // Перевірка прямокутної форми; повертає кількість стовпців або кидає виняток
     public static int validateRectangularAndGetColumns(int[][] matrix) {
         if (matrix == null) {
             throw new IllegalArgumentException("Матриця не може бути null");
@@ -80,7 +83,6 @@ public class Main {
         return columns;
     }
 
-    // Пошук максимуму кожного стовпця прямокутної матриці
     public static int[] columnMaximums(int[][] matrix) {
         int columns = validateRectangularAndGetColumns(matrix);
         if (matrix.length == 0 || columns == 0) {
@@ -119,20 +121,16 @@ public class Main {
         }
     }
 
-    // --- Поглиблений рівень (Завдання B) ---
-
-    // Перевірка квадратної матриці суміжності 1..8 зі значень 0/1 та індексів
     public static void validateGraphInput(int[][] graph, int source, int target) {
         if (graph == null || graph.length < 1 || graph.length > 8) {
             throw new IllegalArgumentException("Розмір графа має бути від 1 до 8");
         }
         int n = graph.length;
-        for (int row = 0; row < n; row++) {
-            if (graph[row] == null || graph[row].length != n) {
+        for (int[] row : graph) {
+            if (row == null || row.length != n) {
                 throw new IllegalArgumentException("Матриця суміжності має бути квадратною");
             }
-            for (int col = 0; col < n; col++) {
-                int val = graph[row][col];
+            for (int val : row) {
                 if (val != 0 && val != 1) {
                     throw new IllegalArgumentException("Елементи матриці мають дорівнювати 0 або 1");
                 }
@@ -143,10 +141,21 @@ public class Main {
         }
     }
 
-    // Пошук довжини найкоротшого шляху методом BFS (черга на масиві int[])
     public static int shortestPathLength(int[][] graph, int source, int target) {
+        return runBfs(graph, source, target, false);
+    }
+
+    public static void traceShortestPath(int[][] graph, int source, int target) {
+        runBfs(graph, source, target, true);
+    }
+
+
+    private static int runBfs(int[][] graph, int source, int target, boolean trace) {
         validateGraphInput(graph, source, target);
         if (source == target) {
+            if (trace) {
+                System.out.printf("Старт і ціль збігаються (%d), довжина=0%n", source);
+            }
             return 0;
         }
 
@@ -160,9 +169,19 @@ public class Main {
         int tail = 0;
         queue[tail++] = source;
 
+        if (trace) {
+            System.out.printf("Старт: source=%d, target=%d, distance=%s%n",
+                    source, target, Arrays.toString(distance));
+        }
+
+        int step = 1;
         while (head < tail) {
             int current = queue[head++];
             if (current == target) {
+                if (trace) {
+                    System.out.printf("Крок %d: вилучено вершину %d (ціль знайдено!), довжина=%d%n",
+                            step, current, distance[current]);
+                }
                 return distance[current];
             }
             for (int next = 0; next < n; next++) {
@@ -171,44 +190,16 @@ public class Main {
                     queue[tail++] = next;
                 }
             }
+            if (trace) {
+                System.out.printf("Крок %d: оброблено вершину %d | head=%d, tail=%d | distance=%s%n",
+                        step++, current, head, tail, Arrays.toString(distance));
+            }
+        }
+
+        if (trace) {
+            System.out.println("Ціль недосяжна, результат: -1");
         }
         return -1;
-    }
-
-    // Виведення проміжних кроків BFS для одного нетривіального набору
-    public static void traceShortestPath(int[][] graph, int source, int target) {
-        validateGraphInput(graph, source, target);
-        int n = graph.length;
-        int[] distance = new int[n];
-        Arrays.fill(distance, -1);
-        distance[source] = 0;
-
-        int[] queue = new int[n];
-        int head = 0;
-        int tail = 0;
-        queue[tail++] = source;
-
-        System.out.printf("Старт: source=%d, target=%d, distance=%s%n",
-                source, target, Arrays.toString(distance));
-
-        int step = 1;
-        while (head < tail) {
-            int current = queue[head++];
-            if (current == target) {
-                System.out.printf("Крок %d: вилучено вершину %d (ціль знайдено!), довжина=%d%n",
-                        step, current, distance[current]);
-                return;
-            }
-            for (int next = 0; next < n; next++) {
-                if (graph[current][next] == 1 && distance[next] == -1) {
-                    distance[next] = distance[current] + 1;
-                    queue[tail++] = next;
-                }
-            }
-            System.out.printf("Крок %d: оброблено вершину %d | head=%d, tail=%d | distance=%s%n",
-                    step++, current, head, tail, Arrays.toString(distance));
-        }
-        System.out.println("Ціль недосяжна, результат: -1");
     }
 
     public static void runBfsTest(String name, int[][] graph, int source, int target,
